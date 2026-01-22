@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { OwnedBoxWithDetails } from '@/types';
-import { Pencil, Trash2, TrendingUp } from 'lucide-react';
+import { Pencil, Trash2, TrendingUp, Download } from 'lucide-react';
 import { EditBoxDialog } from './EditBoxDialog';
 import { PriceChartDialog } from './PriceChartDialog';
 
@@ -93,6 +93,39 @@ export function BoxList({ onRefresh }: BoxListProps) {
     return box.current_shop_price * box.quantity;
   };
 
+  const exportToCsv = () => {
+    const headers = ['BOX名', '数量', '購入価格', '購入日', '現在買取価格', 'メルカリ価格', '評価額', '損益', 'メモ'];
+    const rows = boxes.map(box => {
+      const profit = calculateProfit(box);
+      const totalValue = calculateTotalValue(box);
+      return [
+        box.box_name,
+        box.quantity,
+        box.purchase_price ?? '',
+        box.purchase_date ?? '',
+        box.current_shop_price ?? '',
+        box.current_mercari_price ?? '',
+        totalValue ?? '',
+        profit ?? '',
+        box.notes ?? '',
+      ];
+    });
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+
+    const bom = '\uFEFF';
+    const blob = new Blob([bom + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `pokemon-box-list-${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (loading) {
     return (
       <div className="border rounded-lg">
@@ -132,6 +165,12 @@ export function BoxList({ onRefresh }: BoxListProps) {
 
   return (
     <>
+      <div className="flex justify-end mb-4">
+        <Button variant="outline" onClick={exportToCsv}>
+          <Download className="h-4 w-4 mr-2" />
+          CSV出力
+        </Button>
+      </div>
       <div className="border rounded-lg overflow-x-auto">
         <Table>
           <TableHeader>
