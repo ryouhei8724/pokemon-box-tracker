@@ -4,33 +4,16 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DashboardSummary } from '@/types';
 import { TrendingUp, TrendingDown, Package, Wallet } from 'lucide-react';
+import { getDashboardSummary } from '@/lib/storage';
 
 export function Dashboard() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchSummary();
+    setSummary(getDashboardSummary());
+    setLoading(false);
   }, []);
-
-  const fetchSummary = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch('/api/dashboard');
-      const data = await response.json();
-
-      if (data.success) {
-        setSummary(data.data);
-      } else {
-        setError(data.error || 'データの取得に失敗しました');
-      }
-    } catch (err) {
-      setError('データの取得に失敗しました');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('ja-JP', {
@@ -44,7 +27,7 @@ export function Dashboard() {
     return `${sign}${percentage.toFixed(2)}%`;
   };
 
-  if (loading) {
+  if (loading || !summary) {
     return (
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {[...Array(4)].map((_, i) => (
@@ -59,18 +42,6 @@ export function Dashboard() {
         ))}
       </div>
     );
-  }
-
-  if (error) {
-    return (
-      <div className="text-center p-8 text-red-500">
-        {error}
-      </div>
-    );
-  }
-
-  if (!summary) {
-    return null;
   }
 
   const isProfit = summary.totalProfit >= 0;

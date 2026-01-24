@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { OwnedBoxWithDetails } from '@/types';
 import Link from 'next/link';
+import { getOwnedBoxes } from '@/lib/storage';
 
 export function RecentBoxes() {
   const [boxes, setBoxes] = useState<OwnedBoxWithDetails[]>([]);
@@ -14,20 +15,11 @@ export function RecentBoxes() {
     fetchBoxes();
   }, []);
 
-  const fetchBoxes = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch('/api/boxes');
-      const data = await response.json();
-
-      if (data.success) {
-        setBoxes(data.data.slice(0, 5)); // 最新5件のみ表示
-      }
-    } catch (err) {
-      console.error('Failed to fetch boxes:', err);
-    } finally {
-      setLoading(false);
-    }
+  const fetchBoxes = () => {
+    setLoading(true);
+    const allBoxes = getOwnedBoxes();
+    setBoxes(allBoxes.slice(0, 5)); // 最新5件のみ表示
+    setLoading(false);
   };
 
   const formatPrice = (price: number | null) => {

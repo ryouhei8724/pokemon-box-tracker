@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BoxMaster } from '@/types';
 import { Plus, Search, X } from 'lucide-react';
+import { searchBoxMasters, addOwnedBox, initializeSampleData } from '@/lib/storage';
 
 interface BoxFormProps {
   onAdd?: () => void;
@@ -24,6 +25,11 @@ export function BoxForm({ onAdd }: BoxFormProps) {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // 初期化
+  useEffect(() => {
+    initializeSampleData();
+  }, []);
+
   // デバウンス検索
   useEffect(() => {
     if (!searchQuery.trim()) {
@@ -31,20 +37,11 @@ export function BoxForm({ onAdd }: BoxFormProps) {
       return;
     }
 
-    const timer = setTimeout(async () => {
+    const timer = setTimeout(() => {
       setSearching(true);
-      try {
-        const response = await fetch(`/api/box-master?q=${encodeURIComponent(searchQuery)}`);
-        const data = await response.json();
-        if (data.success) {
-          setSearchResults(data.data);
-        }
-      } catch (err) {
-        console.error('Search failed:', err);
-      } finally {
-        setSearching(false);
-      }
-    }, 300);
+      setSearchResults(searchBoxMasters(searchQuery));
+      setSearching(false);
+    }, 100);
 
     return () => clearTimeout(timer);
   }, [searchQuery]);
@@ -55,7 +52,7 @@ export function BoxForm({ onAdd }: BoxFormProps) {
     setSearchResults([]);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedBox) {
       setError('BOXを選択してください');
@@ -72,34 +69,22 @@ export function BoxForm({ onAdd }: BoxFormProps) {
     setError(null);
 
     try {
-      const response = await fetch('/api/boxes', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          box_master_id: selectedBox.id,
-          quantity: qty,
-          purchase_price: purchasePrice ? parseInt(purchasePrice, 10) : null,
-          purchase_date: purchaseDate || null,
-          notes: notes || null,
-        }),
-      });
+      addOwnedBox(
+        selectedBox.id,
+        qty,
+        purchasePrice ? parseInt(purchasePrice, 10) : null,
+        purchaseDate || null,
+        notes || null
+      );
 
-      const data = await response.json();
-
-      if (data.success) {
-        // フォームをリセット
-        setSelectedBox(null);
-        setQuantity('1');
-        setPurchasePrice('');
-        setPurchaseDate('');
-        setNotes('');
-        onAdd?.();
-      } else {
-        setError(data.error || '追加に失敗しました');
-      }
-    } catch (err) {
+      // フォームをリセット
+      setSelectedBox(null);
+      setQuantity('1');
+      setPurchasePrice('');
+      setPurchaseDate('');
+      setNotes('');
+      onAdd?.();
+    } catch {
       setError('追加に失敗しました');
     } finally {
       setLoading(false);

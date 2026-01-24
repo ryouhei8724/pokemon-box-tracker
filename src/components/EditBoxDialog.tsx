@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { OwnedBoxWithDetails } from '@/types';
+import { updateOwnedBox } from '@/lib/storage';
 
 interface EditBoxDialogProps {
   box: OwnedBoxWithDetails;
@@ -27,7 +28,7 @@ export function EditBoxDialog({ box, open, onClose, onSave }: EditBoxDialogProps
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     const qty = parseInt(quantity, 10);
@@ -40,27 +41,20 @@ export function EditBoxDialog({ box, open, onClose, onSave }: EditBoxDialogProps
     setError(null);
 
     try {
-      const response = await fetch(`/api/boxes/${box.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          quantity: qty,
-          purchase_price: purchasePrice ? parseInt(purchasePrice, 10) : null,
-          purchase_date: purchaseDate || null,
-          notes: notes || null,
-        }),
-      });
+      const success = updateOwnedBox(
+        box.id,
+        qty,
+        purchasePrice ? parseInt(purchasePrice, 10) : null,
+        purchaseDate || null,
+        notes || null
+      );
 
-      const data = await response.json();
-
-      if (data.success) {
+      if (success) {
         onSave();
       } else {
-        setError(data.error || '更新に失敗しました');
+        setError('更新に失敗しました');
       }
-    } catch (err) {
+    } catch {
       setError('更新に失敗しました');
     } finally {
       setLoading(false);

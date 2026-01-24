@@ -12,6 +12,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { ChartDataPoint } from '@/types';
+import { getPriceHistory } from '@/lib/storage';
 
 interface PriceChartProps {
   boxMasterId: number;
@@ -21,30 +22,21 @@ interface PriceChartProps {
 export function PriceChart({ boxMasterId, days = 30 }: PriceChartProps) {
   const [data, setData] = useState<ChartDataPoint[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchData();
   }, [boxMasterId, days]);
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch(
-        `/api/prices?box_master_id=${boxMasterId}&days=${days}`
-      );
-      const result = await response.json();
-
-      if (result.success) {
-        setData(result.data.chartData);
-      } else {
-        setError(result.error || 'データの取得に失敗しました');
-      }
-    } catch (err) {
-      setError('データの取得に失敗しました');
-    } finally {
-      setLoading(false);
-    }
+  const fetchData = () => {
+    setLoading(true);
+    const history = getPriceHistory(boxMasterId, days);
+    const chartData: ChartDataPoint[] = history.map(h => ({
+      date: h.fetched_at.split('T')[0],
+      shop_price: h.shop_price,
+      mercari_price: h.mercari_price,
+    }));
+    setData(chartData);
+    setLoading(false);
   };
 
   const formatPrice = (value: number) => {
@@ -60,14 +52,6 @@ export function PriceChart({ boxMasterId, days = 30 }: PriceChartProps) {
     return (
       <div className="h-64 flex items-center justify-center text-muted-foreground">
         読み込み中...
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="h-64 flex items-center justify-center text-red-500">
-        {error}
       </div>
     );
   }

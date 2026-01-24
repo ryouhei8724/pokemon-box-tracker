@@ -15,6 +15,7 @@ import { OwnedBoxWithDetails } from '@/types';
 import { Pencil, Trash2, TrendingUp, Download } from 'lucide-react';
 import { EditBoxDialog } from './EditBoxDialog';
 import { PriceChartDialog } from './PriceChartDialog';
+import { getOwnedBoxes, deleteOwnedBox } from '@/lib/storage';
 
 interface BoxListProps {
   onRefresh?: () => void;
@@ -31,36 +32,17 @@ export function BoxList({ onRefresh }: BoxListProps) {
     fetchBoxes();
   }, []);
 
-  const fetchBoxes = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch('/api/boxes');
-      const data = await response.json();
-
-      if (data.success) {
-        setBoxes(data.data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch boxes:', err);
-    } finally {
-      setLoading(false);
-    }
+  const fetchBoxes = () => {
+    setLoading(true);
+    setBoxes(getOwnedBoxes());
+    setLoading(false);
   };
 
-  const handleDelete = async (id: number) => {
-    try {
-      const response = await fetch(`/api/boxes/${id}`, {
-        method: 'DELETE',
-      });
-      const data = await response.json();
-
-      if (data.success) {
-        setBoxes(boxes.filter(box => box.id !== id));
-        setDeleteConfirm(null);
-        onRefresh?.();
-      }
-    } catch (err) {
-      console.error('Failed to delete box:', err);
+  const handleDelete = (id: number) => {
+    if (deleteOwnedBox(id)) {
+      setBoxes(boxes.filter(box => box.id !== id));
+      setDeleteConfirm(null);
+      onRefresh?.();
     }
   };
 
